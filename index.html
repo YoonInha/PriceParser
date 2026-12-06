@@ -77,6 +77,17 @@
           </div>
         </div>
 
+        <div class="field">
+          <div class="field-head"><span>할인 (선택)</span></div>
+          <div class="disc-input">
+            <input id="discValueInput" type="text" inputmode="decimal" placeholder="없음" />
+            <select id="discTypeSelect" aria-label="할인 방식">
+              <option value="percent">%</option>
+              <option value="amount">원</option>
+            </select>
+          </div>
+        </div>
+
         <details class="raw">
           <summary>인식된 원문 보기</summary>
           <pre id="rawText"></pre>
@@ -97,8 +108,30 @@
       </div>
       <ul id="itemList" class="item-list"></ul>
       <p id="emptyMsg" class="muted center">아직 추가된 아이템이 없습니다.</p>
+
+      <div id="summary" class="summary">
+        <div class="row"><span>정가 합계</span><span id="originalSum">0원</span></div>
+        <div class="row discount" id="itemDiscRow"><span>상품 할인</span><span id="itemDiscSum">0원</span></div>
+        <ul id="cartDiscList" class="cart-disc-list"></ul>
+      </div>
+
+      <div class="cart-disc-add">
+        <div class="field-head"><span>전체 할인 / 쿠폰 추가</span></div>
+        <div class="cart-disc-form">
+          <input id="cartDiscLabel" type="text" placeholder="이름 (예: 쿠폰)" />
+          <div class="disc-input">
+            <input id="cartDiscValue" type="text" inputmode="decimal" placeholder="0" />
+            <select id="cartDiscType" aria-label="할인 방식">
+              <option value="amount">원</option>
+              <option value="percent">%</option>
+            </select>
+          </div>
+          <button id="cartDiscAddBtn" type="button" class="btn secondary">추가</button>
+        </div>
+      </div>
+
       <div class="total">
-        <span>합계</span>
+        <span>합계 <small id="savedText" class="muted"></small></span>
         <strong id="totalPrice">0원</strong>
       </div>
     </section>
@@ -106,6 +139,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="parser.js"></script>
+  <script src="pricing.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

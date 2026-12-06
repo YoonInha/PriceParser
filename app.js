@@ -28,11 +28,67 @@
     count: $('itemCount'),
     total: $('totalPrice'),
     clearBtn: $('clearBtn'),
+    discValue: $('discValueInput'),
+    discType: $('discTypeSelect'),
+    originalSum: $('originalSum'),
+    itemDiscRow: $('itemDiscRow'),
+    itemDiscSum: $('itemDiscSum'),
+    cartDiscList: $('cartDiscList'),
+    cartDiscLabel: $('cartDiscLabel'),
+    cartDiscValue: $('cartDiscValue'),
+    cartDiscType: $('cartDiscType'),
+    cartDiscAddBtn: $('cartDiscAddBtn'),
+    savedText: $('savedText'),
+    summary: $('summary'),
   };
 
   const STORAGE_KEY = 'pricecv.items.v1';
   const won = (n) => `${Number(n).toLocaleString('ko-KR')}원`;
   const parseDigits = (s) => parseInt(String(s).replace(/\D/g, ''), 10) || 0;
+
+  // ---------------------------------------------------------- Discount ---
+  // 입력칸 문자열 + 방식 → { type, value } 또는 null(할인 없음)
+  function parseDiscount(str, type) {
+    const value = type === 'percent'
+      ? parseFloat(String(str).replace(/[^\d.]/g, '')) || 0
+      : parseDigits(str);
+    return Pricing.normalizeDiscount({ type, value });
+  }
+
+  // 금액 방식이면 천 단위 쉼표, 퍼센트면 숫자/소수점만 (최대 100)
+  function bindDiscountInput(input, select) {
+    const fmt = () => {
+      if (select.value === 'amount') {
+        const n = parseDigits(input.value);
+        input.value = n ? n.toLocaleString('ko-KR') : '';
+      } else {
+        let v = input.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
+        if (parseFloat(v) > 100) v = '100';
+        input.value = v;
+      }
+    };
+    input.addEventListener('input', fmt);
+    select.addEventListener('change', fmt);
+  }
+
+  function discountInput(discount) {
+    const wrap = document.createElement('div');
+    wrap.className = 'disc-input';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.placeholder = '0';
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', '할인 방식');
+    select.append(new Option('%', 'percent'), new Option('원', 'amount'));
+    if (discount) {
+      select.value = discount.type;
+      input.value = discount.type === 'amount' ? discount.value.toLocaleString('ko-KR') : String(discount.value);
+    }
+    bindDiscountInput(input, select);
+    wrap.append(input, select);
+    return { wrap, input, select };
+  }
 
   // ------------------------------------------------------------ Mode ---
   // 'name' = 제품명 촬영 단계, 'price' = 가격 촬영 단계
@@ -341,55 +397,132 @@
   }
 
   // ------------------------------------------------------------- Items ---
-  let items = load();
+  const CART_DISC_KEY = 'pricecv.cartDiscounts.v1';
+  let items = load(STORAGE_KEY);
+  let cartDiscounts = load(CART_DISC_KEY);
+  let editingId = null; // 할인 편집 중인 아이템
 
-  function load() {
+  function load(key) {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      const v = JSON.parse(localStorage.getItem(key));
+      return Array.isArray(v) ? v : [];
     } catch {
       return [];
     }
   }
   function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(CART_DISC_KEY, JSON.stringify(cartDiscounts));
   }
 
-  function render() {
-    els.list.replaceChildren(
-      ...items.map((it) => {
-        const li = document.createElement('li');
-        li.className = 'item';
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
 
-        const name = document.createElement('div');
-        name.className = 'item-name';
-        name.textContent = it.name || '(이름 없음)';
+  function renderItem(it) {
+    const t = Pricing.itemTotals(it);
+    const li = el('li', 'item');
 
-        const sum = document.createElement('div');
-        sum.className = 'item-sum';
-        sum.textContent = won(it.price * it.qty);
+    const sum = el('div', 'item-sum');
+    if (t.discount) sum.append(el('s', 'orig', won(t.base)), document.createElement('br'));
+    sum.append(won(t.final));
 
-        const sub = document.createElement('div');
-        sub.className = 'item-sub';
-        sub.textContent = `${won(it.price)} × ${it.qty}`;
+    const sub = el('div', 'item-sub', `${won(it.price)} × ${it.qty}`);
+    if (t.discount) {
+      sub.append(' ', el('span', 'badge', `${Pricing.describeDiscount(it.discount)} 할인 −${won(t.discount)}`));
+    }
 
-        const ctrl = document.createElement('div');
-        ctrl.className = 'item-ctrl';
-        ctrl.append(
-          button('−', () => changeQty(it.id, -1)),
-          button('+', () => changeQty(it.id, 1)),
-          button('삭제', () => removeItem(it.id), 'del'),
+    const ctrl = el('div', 'item-ctrl');
+    ctrl.append(
+      button('−', () => changeQty(it.id, -1)),
+      button('+', () => changeQty(it.id, 1)),
+      button('할인', () => {
+        editingId = editingId === it.id ? null : it.id;
+        render();
+      }, editingId === it.id || it.discount ? 'disc on' : 'disc'),
+      button('삭제', () => removeItem(it.id), 'del'),
+    );
+
+    li.append(el('div', 'item-name', it.name || '(이름 없음)'), sum, sub, ctrl);
+
+    if (editingId === it.id) {
+      const editor = el('div', 'item-editor');
+      const di = discountInput(it.discount);
+      const apply = () => setItemDiscount(it.id, parseDiscount(di.input.value, di.select.value));
+      di.input.addEventListener('keydown', (e) => e.key === 'Enter' && apply());
+      editor.append(
+        di.wrap,
+        button('적용', apply, 'apply'),
+        button('제거', () => setItemDiscount(it.id, null)),
+      );
+      li.append(editor);
+      requestAnimationFrame(() => di.input.focus());
+    }
+    return li;
+  }
+
+  function renderCartDiscounts(totals) {
+    els.cartDiscList.replaceChildren(
+      ...totals.cartDiscounts.map(({ discount, amount }) => {
+        const li = el('li', 'row discount');
+        const label = el('span', '', `${discount.label || (discount.type === 'percent' ? '전체 할인' : '쿠폰')} (${Pricing.describeDiscount(discount)})`);
+        const right = el('span', 'right');
+        right.append(
+          `−${won(amount)}`,
+          button('✕', () => {
+            cartDiscounts = cartDiscounts.filter((d) => d !== discount);
+            save();
+            render();
+          }, 'x'),
         );
-
-        li.append(name, sum, sub, ctrl);
+        li.append(label, right);
         return li;
       }),
     );
+  }
+
+  function render() {
+    els.list.replaceChildren(...items.map(renderItem));
+
+    const totals = Pricing.cartTotals(items, cartDiscounts);
     const totalQty = items.reduce((a, it) => a + it.qty, 0);
-    const total = items.reduce((a, it) => a + it.price * it.qty, 0);
-    els.total.textContent = won(total);
+    els.originalSum.textContent = won(totals.original);
+    els.itemDiscSum.textContent = `−${won(totals.itemDiscount)}`;
+    els.itemDiscRow.classList.toggle('hidden', !totals.itemDiscount);
+    renderCartDiscounts(totals);
+    els.summary.classList.toggle('hidden', !totals.totalDiscount);
+    els.total.textContent = won(totals.total);
+    els.savedText.textContent = totals.totalDiscount ? `(${won(totals.totalDiscount)} 절약)` : '';
     els.count.textContent = items.length ? `(${totalQty}개)` : '';
     els.emptyMsg.classList.toggle('hidden', items.length > 0);
-    els.clearBtn.classList.toggle('hidden', items.length === 0);
+    els.clearBtn.classList.toggle('hidden', items.length === 0 && cartDiscounts.length === 0);
+  }
+
+  function setItemDiscount(id, discount) {
+    const it = items.find((x) => x.id === id);
+    if (!it) return;
+    it.discount = discount;
+    editingId = null;
+    save();
+    render();
+  }
+
+  function addCartDiscount() {
+    const d = parseDiscount(els.cartDiscValue.value, els.cartDiscType.value);
+    if (!d) {
+      els.cartDiscValue.focus();
+      return;
+    }
+    const label = els.cartDiscLabel.value.trim();
+    cartDiscounts.push({ ...d, ...(label && { label }), id: crypto.randomUUID?.() || String(Date.now()) });
+    els.cartDiscLabel.value = '';
+    els.cartDiscValue.value = '';
+    document.activeElement?.blur();
+    save();
+    render();
   }
 
   function button(label, onClick, cls = '') {
@@ -401,8 +534,8 @@
     return b;
   }
 
-  function addItem(name, price, qty) {
-    items.unshift({ id: crypto.randomUUID?.() || String(Date.now()), name, price, qty, createdAt: Date.now() });
+  function addItem(name, price, qty, discount) {
+    items.unshift({ id: crypto.randomUUID?.() || String(Date.now()), name, price, qty, discount, createdAt: Date.now() });
     save();
     render();
   }
@@ -479,16 +612,24 @@
     }
     const name = els.name.value.trim();
     const qty = Math.max(1, parseInt(els.qty.value, 10) || 1);
-    addItem(name, price, qty);
+    addItem(name, price, qty, parseDiscount(els.discValue.value, els.discType.value));
     resetDraft();
     document.activeElement?.blur();
     if (stream) els.viewport.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
   els.resetBtn.addEventListener('click', resetDraft);
+
+  bindDiscountInput(els.discValue, els.discType);
+  bindDiscountInput(els.cartDiscValue, els.cartDiscType);
+  els.cartDiscAddBtn.addEventListener('click', addCartDiscount);
+  els.cartDiscValue.addEventListener('keydown', (e) => e.key === 'Enter' && addCartDiscount());
+
   els.clearBtn.addEventListener('click', () => {
-    if (confirm('장바구니를 모두 비울까요?')) {
+    if (confirm('장바구니와 전체 할인을 모두 비울까요?')) {
       items = [];
+      cartDiscounts = [];
+      editingId = null;
       save();
       render();
     }
