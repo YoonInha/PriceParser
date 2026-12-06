@@ -625,20 +625,55 @@
   els.cartDiscAddBtn.addEventListener('click', addCartDiscount);
   els.cartDiscValue.addEventListener('keydown', (e) => e.key === 'Enter' && addCartDiscount());
 
+  // iOS Safari 는 confirm()/alert() 같은 기본 팝업이 뜨면 카메라 영상을 멈추므로,
+  // 팝업 대신 "한 번 더 누르면 삭제" 방식으로 확인
+  let clearArmTimer = null;
+  function disarmClear() {
+    clearTimeout(clearArmTimer);
+    clearArmTimer = null;
+    els.clearBtn.textContent = '전체 삭제';
+    els.clearBtn.classList.remove('armed');
+  }
   els.clearBtn.addEventListener('click', () => {
-    if (confirm('장바구니와 전체 할인을 모두 비울까요?')) {
-      items = [];
-      cartDiscounts = [];
-      editingId = null;
-      save();
-      render();
+    if (!clearArmTimer) {
+      els.clearBtn.textContent = '한 번 더 누르면 삭제';
+      els.clearBtn.classList.add('armed');
+      clearArmTimer = setTimeout(disarmClear, 3000);
+      return;
     }
+    disarmClear();
+    items = [];
+    cartDiscounts = [];
+    editingId = null;
+    save();
+    render();
   });
 
-  // iOS 에서 백그라운드 → 복귀 시 비디오가 멈춰있는 경우 재생
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && stream) els.video.play().catch(() => {});
-  });
+  // 카메라가 켜져 있어야 하는데 영상이 멈췄으면 다시 재생, 트랙이 끝났으면 카메라 재시작
+  // (팝업, 백그라운드 전환, 전화 수신 등으로 iOS 가 영상을 멈추는 경우 대비)
+  let resuming = false;
+  async function ensureCameraRunning() {
+    if (!stream || resuming || document.visibilityState !== 'visible') return;
+    resuming = true;
+    try {
+      const live = stream.getVideoTracks().some((t) => t.readyState === 'live');
+      if (!live) {
+        stopCamera();
+        await startCamera();
+      } else if (els.video.paused) {
+        await els.video.play();
+      }
+    } catch (err) {
+      console.warn('camera resume failed', err);
+    } finally {
+      resuming = false;
+    }
+  }
+  els.video.addEventListener('pause', () => setTimeout(ensureCameraRunning, 0));
+  document.addEventListener('visibilitychange', ensureCameraRunning);
+  window.addEventListener('focus', ensureCameraRunning);
+  window.addEventListener('pageshow', ensureCameraRunning);
+  setInterval(ensureCameraRunning, 1500);
 
   setMode('name');
   render();

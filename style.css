@@ -377,3 +377,4 @@ select {
   font-size: 17px;
 }
 .total { border-top: 1px solid var(--line); margin-top: 12px; }
+.btn.text.armed { background: var(--danger); color: #fff; border-radius: 8px; padding: 6px 10px; }
