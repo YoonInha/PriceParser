@@ -20,16 +20,24 @@
   <main>
     <!-- 카메라 -->
     <section class="camera-card">
-      <div id="viewport" class="viewport">
+      <div class="segmented" role="tablist">
+        <button type="button" class="seg" data-mode="name">① 제품명</button>
+        <button type="button" class="seg" data-mode="price">② 가격</button>
+      </div>
+      <div id="viewport" class="viewport mode-name">
         <video id="video" playsinline muted autoplay></video>
-        <div id="guide" class="guide"><span>가격표를 이 안에 맞춰주세요</span></div>
+        <div id="guide" class="guide"><span id="guideText">제품명을 이 안에 맞춰주세요</span></div>
         <div id="cameraPlaceholder" class="placeholder">
           <p>카메라를 시작하려면 아래 버튼을 누르세요.</p>
+        </div>
+        <div id="progressWrap" class="progress hidden">
+          <div id="progressBar" class="progress-bar"></div>
+          <span id="progressText">인식 중…</span>
         </div>
       </div>
       <div class="camera-actions">
         <button id="startBtn" class="btn secondary">카메라 켜기</button>
-        <button id="captureBtn" class="btn primary" disabled>촬영 &amp; 인식</button>
+        <button id="captureBtn" class="btn primary" disabled>제품명 촬영</button>
         <label class="btn secondary file-btn">
           사진 선택
           <input id="fileInput" type="file" accept="image/*" capture="environment" hidden />
@@ -37,34 +45,37 @@
       </div>
     </section>
 
-    <!-- 인식 결과 / 아이템 입력 -->
-    <section id="resultCard" class="card hidden">
-      <div class="result-head">
-        <canvas id="previewCanvas" class="preview"></canvas>
-        <div id="progressWrap" class="progress hidden">
-          <div id="progressBar" class="progress-bar"></div>
-          <span id="progressText">인식 중…</span>
-        </div>
-      </div>
-
+    <!-- 현재 아이템 입력 -->
+    <section class="card">
       <form id="itemForm" class="item-form" autocomplete="off">
-        <label>상품명
-          <input id="nameInput" type="text" placeholder="상품명" />
-        </label>
-        <div id="nameChips" class="chips"></div>
+        <div class="field" data-field="name">
+          <div class="field-head">
+            <span>제품명</span>
+            <canvas class="thumb hidden" data-thumb="name"></canvas>
+            <button type="button" class="btn mini" data-goto="name">📷 촬영</button>
+          </div>
+          <input id="nameInput" type="text" placeholder="제품명 (촬영 또는 직접 입력)" />
+          <div id="nameChips" class="chips"></div>
+        </div>
 
-        <label>가격 (원)
+        <div class="field" data-field="price">
+          <div class="field-head">
+            <span>가격 (원)</span>
+            <canvas class="thumb hidden" data-thumb="price"></canvas>
+            <button type="button" class="btn mini" data-goto="price">📷 촬영</button>
+          </div>
           <input id="priceInput" type="text" inputmode="numeric" placeholder="0" />
-        </label>
-        <div id="priceChips" class="chips"></div>
+          <div id="priceChips" class="chips"></div>
+        </div>
 
-        <label>수량
+        <div class="field">
+          <div class="field-head"><span>수량</span></div>
           <div class="qty">
             <button type="button" class="btn icon" data-qty="-1">−</button>
             <input id="qtyInput" type="number" min="1" value="1" inputmode="numeric" />
             <button type="button" class="btn icon" data-qty="1">+</button>
           </div>
-        </label>
+        </div>
 
         <details class="raw">
           <summary>인식된 원문 보기</summary>
@@ -72,7 +83,7 @@
         </details>
 
         <div class="form-actions">
-          <button type="button" id="cancelBtn" class="btn secondary">취소</button>
+          <button type="button" id="resetBtn" class="btn secondary">초기화</button>
           <button type="submit" class="btn primary">아이템 추가</button>
         </div>
       </form>
@@ -90,7 +101,6 @@
         <span>합계</span>
         <strong id="totalPrice">0원</strong>
       </div>
-      <button id="manualBtn" class="btn secondary full">직접 입력해서 추가</button>
     </section>
   </main>
 

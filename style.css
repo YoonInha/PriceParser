@@ -135,16 +135,33 @@ main {
 .btn.full { width: 100%; margin-top: 12px; }
 .file-btn { display: flex; align-items: center; justify-content: center; }
 
-/* ---------- 결과 ---------- */
-.result-head { position: relative; }
-.preview {
-  width: 100%;
-  max-height: 180px;
-  object-fit: contain;
-  background: #000;
+/* ---------- 모드 전환 ---------- */
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 10px;
+  background: var(--bg);
   border-radius: 10px;
-  display: block;
 }
+.seg {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  background: none;
+  color: var(--muted);
+}
+.seg.active { background: var(--line); color: var(--text); }
+.seg.done::after { content: ' ✓'; color: var(--primary); }
+
+/* 제품명: 가로로 넓고 낮은 박스 / 가격: 가격표 크기의 박스 */
+.viewport.mode-name .guide { left: 5%; right: 5%; top: 34%; height: 28%; }
+.viewport.mode-price .guide { left: 14%; right: 14%; top: 26%; height: 44%; border-color: #fde047; }
+
+/* ---------- 진행 표시 ---------- */
 .progress {
   position: absolute;
   left: 8px;
@@ -169,8 +186,39 @@ main {
 }
 .progress span { position: relative; font-size: 13px; }
 
-.item-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.item-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.progress { z-index: 2; }
+
+/* ---------- 입력 폼 ---------- */
+.item-form { display: flex; flex-direction: column; gap: 12px; }
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  margin: -8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: border-color 0.2s, background 0.2s;
+}
+.field.active { border-color: var(--line); background: rgba(255, 255, 255, 0.03); }
+.field.filled-flash { animation: flash 0.8s; }
+@keyframes flash { from { background: rgba(34, 197, 94, 0.25); } to { background: transparent; } }
+.field-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.field-head span { flex: 1; }
+.thumb {
+  height: 28px;
+  max-width: 90px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #000;
+}
+.btn.mini { padding: 6px 10px; font-size: 13px; }
 .item-form input {
   width: 100%;
   padding: 12px;

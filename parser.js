@@ -78,7 +78,7 @@
     const maxH = Math.max(1, ...lines.map(l => l.height || 0));
     const seen = new Set();
     const out = [];
-    for (const line of lines) {
+    for (const [index, line] of lines.entries()) {
       const text = cleanName(line.text || '');
       const letters = (text.match(/[가-힣A-Za-z]/g) || []).length;
       if (letters < 2) continue;
@@ -95,7 +95,7 @@
       const noise = text.replace(/[가-힣A-Za-z0-9\s()%.,+\-/]/g, '').length;
       score -= noise * 0.5;
       if (SALE_HINT.test(text) || REGULAR_HINT.test(text)) score -= 1.5;
-      out.push({ text, score });
+      out.push({ text, score, index });
     }
     return out.sort((a, b) => b.score - a.score);
   }
