@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#111827" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>PriceCV</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>PriceCV</h1>
+    <span id="ocrStatus" class="status">OCR 준비 중…</span>
+  </header>
+
+  <main>
+    <!-- 카메라 -->
+    <section class="camera-card">
+      <div id="viewport" class="viewport">
+        <video id="video" playsinline muted autoplay></video>
+        <div id="guide" class="guide"><span>가격표를 이 안에 맞춰주세요</span></div>
+        <div id="cameraPlaceholder" class="placeholder">
+          <p>카메라를 시작하려면 아래 버튼을 누르세요.</p>
+        </div>
+      </div>
+      <div class="camera-actions">
+        <button id="startBtn" class="btn secondary">카메라 켜기</button>
+        <button id="captureBtn" class="btn primary" disabled>촬영 &amp; 인식</button>
+        <label class="btn secondary file-btn">
+          사진 선택
+          <input id="fileInput" type="file" accept="image/*" capture="environment" hidden />
+        </label>
+      </div>
+    </section>
+
+    <!-- 인식 결과 / 아이템 입력 -->
+    <section id="resultCard" class="card hidden">
+      <div class="result-head">
+        <canvas id="previewCanvas" class="preview"></canvas>
+        <div id="progressWrap" class="progress hidden">
+          <div id="progressBar" class="progress-bar"></div>
+          <span id="progressText">인식 중…</span>
+        </div>
+      </div>
+
+      <form id="itemForm" class="item-form" autocomplete="off">
+        <label>상품명
+          <input id="nameInput" type="text" placeholder="상품명" />
+        </label>
+        <div id="nameChips" class="chips"></div>
+
+        <label>가격 (원)
+          <input id="priceInput" type="text" inputmode="numeric" placeholder="0" />
+        </label>
+        <div id="priceChips" class="chips"></div>
+
+        <label>수량
+          <div class="qty">
+            <button type="button" class="btn icon" data-qty="-1">−</button>
+            <input id="qtyInput" type="number" min="1" value="1" inputmode="numeric" />
+            <button type="button" class="btn icon" data-qty="1">+</button>
+          </div>
+        </label>
+
+        <details class="raw">
+          <summary>인식된 원문 보기</summary>
+          <pre id="rawText"></pre>
+        </details>
+
+        <div class="form-actions">
+          <button type="button" id="cancelBtn" class="btn secondary">취소</button>
+          <button type="submit" class="btn primary">아이템 추가</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 아이템 목록 -->
+    <section class="card">
+      <div class="list-head">
+        <h2>장바구니 <span id="itemCount" class="muted"></span></h2>
+        <button id="clearBtn" class="btn text">전체 삭제</button>
+      </div>
+      <ul id="itemList" class="item-list"></ul>
+      <p id="emptyMsg" class="muted center">아직 추가된 아이템이 없습니다.</p>
+      <div class="total">
+        <span>합계</span>
+        <strong id="totalPrice">0원</strong>
+      </div>
+      <button id="manualBtn" class="btn secondary full">직접 입력해서 추가</button>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
